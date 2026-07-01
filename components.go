@@ -27,6 +27,9 @@ const (
 	ContainerComponent             ComponentType = 17
 	LabelComponent                 ComponentType = 18
 	FileUploadComponent            ComponentType = 19
+	RadioGroupComponent            ComponentType = 21
+	CheckboxGroupComponent         ComponentType = 22
+	CheckboxComponent              ComponentType = 23
 )
 
 // MessageComponent is a base interface for all message components.
@@ -77,6 +80,12 @@ func (umc *unmarshalableMessageComponent) UnmarshalJSON(src []byte) error {
 		umc.MessageComponent = &Label{}
 	case FileUploadComponent:
 		umc.MessageComponent = &FileUpload{}
+	case CheckboxComponent:
+		umc.MessageComponent = &Checkbox{}
+	case CheckboxGroupComponent:
+		umc.MessageComponent = &CheckboxGroup{}
+	case RadioGroupComponent:
+		umc.MessageComponent = &RadioGroup{}
 	default:
 		return fmt.Errorf("unknown component type: %d", v.Type)
 	}
@@ -665,6 +674,110 @@ func (f FileUpload) MarshalJSON() ([]byte, error) {
 	}{
 		fileUpload: fileUpload(f),
 		Type:       f.Type(),
+	})
+}
+
+// Checkbox is an interactive component that renders a single on/off checkbox in modals.
+// Checkboxes are available on modals. They must be placed inside a Label.
+type Checkbox struct {
+	// Unique identifier for the component; auto populated through increment if not provided.
+	ID       int    `json:"id,omitempty"`
+	CustomID string `json:"custom_id,omitempty"`
+	// Default is whether the checkbox is checked by default (outgoing only).
+	Default bool `json:"default,omitempty"`
+
+	// Value is only populated when receiving an interaction response; do not fill this manually.
+	Value bool `json:"value,omitempty"`
+}
+
+// Type is a method to get the type of a component.
+func (Checkbox) Type() ComponentType {
+	return CheckboxComponent
+}
+
+// MarshalJSON is a method for marshaling Checkbox to a JSON object.
+func (c Checkbox) MarshalJSON() ([]byte, error) {
+	type checkbox Checkbox
+
+	return Marshal(struct {
+		checkbox
+		Type ComponentType `json:"type"`
+	}{
+		checkbox: checkbox(c),
+		Type:     c.Type(),
+	})
+}
+
+// SelectableOption is a single choice within a CheckboxGroup or RadioGroup.
+type SelectableOption struct {
+	Label       string `json:"label,omitempty"`
+	Value       string `json:"value"`
+	Description string `json:"description,omitempty"`
+	// Determines whether the option is selected by default or not.
+	Default bool `json:"default,omitempty"`
+}
+
+// CheckboxGroup is an interactive component that renders a multi-selectable group of checkboxes in modals.
+// CheckboxGroups are available on modals. They must be placed inside a Label.
+type CheckboxGroup struct {
+	// Unique identifier for the component; auto populated through increment if not provided.
+	ID        int                `json:"id,omitempty"`
+	CustomID  string             `json:"custom_id,omitempty"`
+	Options   []SelectableOption `json:"options,omitempty"`
+	MinValues *int               `json:"min_values,omitempty"`
+	MaxValues *int               `json:"max_values,omitempty"`
+	Required  *bool              `json:"required,omitempty"`
+
+	// Values is only populated when receiving an interaction response; do not fill this manually.
+	Values []string `json:"values,omitempty"`
+}
+
+// Type is a method to get the type of a component.
+func (CheckboxGroup) Type() ComponentType {
+	return CheckboxGroupComponent
+}
+
+// MarshalJSON is a method for marshaling CheckboxGroup to a JSON object.
+func (c CheckboxGroup) MarshalJSON() ([]byte, error) {
+	type checkboxGroup CheckboxGroup
+
+	return Marshal(struct {
+		checkboxGroup
+		Type ComponentType `json:"type"`
+	}{
+		checkboxGroup: checkboxGroup(c),
+		Type:          c.Type(),
+	})
+}
+
+// RadioGroup is an interactive component that renders a single-choice set of options in modals.
+// RadioGroups are available on modals. They must be placed inside a Label.
+type RadioGroup struct {
+	// Unique identifier for the component; auto populated through increment if not provided.
+	ID       int                `json:"id,omitempty"`
+	CustomID string             `json:"custom_id,omitempty"`
+	Options  []SelectableOption `json:"options,omitempty"`
+	Required *bool              `json:"required,omitempty"`
+
+	// Value is only populated when receiving an interaction response; do not fill this manually.
+	Value string `json:"value,omitempty"`
+}
+
+// Type is a method to get the type of a component.
+func (RadioGroup) Type() ComponentType {
+	return RadioGroupComponent
+}
+
+// MarshalJSON is a method for marshaling RadioGroup to a JSON object.
+func (r RadioGroup) MarshalJSON() ([]byte, error) {
+	type radioGroup RadioGroup
+
+	return Marshal(struct {
+		radioGroup
+		Type ComponentType `json:"type"`
+	}{
+		radioGroup: radioGroup(r),
+		Type:       r.Type(),
 	})
 }
 
